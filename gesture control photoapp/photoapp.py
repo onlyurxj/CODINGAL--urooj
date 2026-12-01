@@ -25,7 +25,7 @@ SEPIA_M = np.array([[0.272,0.534,0.131],[0.349,0.686,0.168],[0.393,0.769,0.189]]
 
 def apply (img,t):
     if t  == "SEPIA" :
-        return np.clip(cv2.transform(img,SEPIA_M),(0,255).astype(np.uint8))
+        return np.clip(cv2.transform(img,SEPIA_M),0,255).astype(np.uint8)
     if t == "NEGATIVE":
         return cv2.bitwise_not(img)
     if t == "BLUR":
@@ -42,4 +42,43 @@ def apply (img,t):
         return cv2.bitwise_and(c, c, mask=e)
     return img
 
-    
+cap=cv2.VideoCapture(0)
+if not cap.isOpened():
+    print("ERROR. COULD NOT ACCESS THE WEBCAM")
+cv2.namedWindow(MAIN,cv2.WINDOW_NORMAL)
+while True:
+    if paused:
+        cv2.imshow(MAIN, freeze)
+        k = cv2.waitKey(50) & 0xFF
+        if k == ord("q"): break
+        if k == 27:
+            paused = False; pinch_on = False
+            try: cv2.destroyWindow(POP)
+            except: pass
+            continue
+        continue
+
+    ok,img=cap.read()
+    if not ok: break 
+    img=cv2.flip(img,1);h,w=img.shape[:2]
+    res=hands.process(cv2.cvtColor(img,cv2.COLOR_BGR2RGB))
+    now=time.time(); capture = False
+    if res.multi_hand_landmarks:
+        hand=res.multi_hand_landmarks[0];draw.draw_landmarks(img,hand,H.HAND_CONNECTIONS)
+        lm = hand.landmark; tips = {k:(int(lm[v].x*w), int(lm[v].y*h)) for k,v in ids.items()}
+        tx,ty = tips["thumb"]; ix,iy = tips["index"]
+        pinch = abs(tx-ix) < TP and abs(ty-iy) < TP
+        if pinch and not pinch_on and now - lc > CAP: pinch_on=True;
+        if not pinch and pinch_on: pinch_on =  False 
+        if not pinch: 
+            t=next ((k for k in pairs if abs(tx-tips[k][0]) < TT and abs (ty-tips[k][1]) < TT ),None)
+            if t and now-la > DEB: cur = pairs[t][st[t]]; st[t] ^= 1; la = now; print("Filter:", cur)
+    out=apply(img,cur)
+    if cur=="EDGE":
+        out=cv2.cvtColor(out,cv2.COLOR_GRAY2BGR)
+    if capture:
+        name= f"picture_{int(now)}.jpg"; cv2.imwrite(name,out); print("Saved",name)
+        paused,freeze= True,out.copy(); cv2.imshow(POP,freeze)
+    cv2.imshow(MAIN, out)
+    if cv2.waitKey(1) & 0xFF == ord("q"): break
+cap.release(); cv2.destroyAllWindows(); hands.close()
