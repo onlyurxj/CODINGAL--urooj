@@ -68,7 +68,7 @@ while True:
         lm = hand.landmark; tips = {k:(int(lm[v].x*w), int(lm[v].y*h)) for k,v in ids.items()}
         tx,ty = tips["thumb"]; ix,iy = tips["index"]
         pinch = abs(tx-ix) < TP and abs(ty-iy) < TP
-        if pinch and not pinch_on and now - lc > CAP: pinch_on=True;
+        if pinch and not pinch_on and now - lc > CAP: pinch_on=True;capture=True;lc=now
         if not pinch and pinch_on: pinch_on =  False 
         if not pinch: 
             t=next ((k for k in pairs if abs(tx-tips[k][0]) < TT and abs (ty-tips[k][1]) < TT ),None)
