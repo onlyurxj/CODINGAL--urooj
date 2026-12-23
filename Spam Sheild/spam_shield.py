@@ -40,3 +40,34 @@ TEST_MESSAGES = [
 ("Click the link in the class group to join the free quiz now", "SAFE"),
 ("Your bank account statement for March is ready", "SAFE"),
 ]
+
+def run_tests():
+    correct= false_positives = false_negatives = 0 
+    for message, expected in TEST_MESSAGES:
+        result=classify(message)
+        if result==expected:
+            correct+=1 
+            mark= "OK"
+        elif result== "SPAM":
+            false_positives+=1
+            mark="FP"
+        else:
+            false_negatives+=1
+            mark="FN"
+        print(f"{mark} {result}  score ={spam_score (message):>2}   {message}")
+    print(f"Accuracy: {correct}/{len(TEST_MESSAGES)}")
+    print(f"FALSE POSITIVES: {false_positives}")
+    print(f"FALSE NEGATIVE: {false_negatives}")
+
+if __name__ == "__main__":
+    run_tests()
+    print("\nType a message to check it, or 'quit' to stop.")
+    
+    while True:
+
+        message = input("\n> ")
+        if message.strip().lower() == "quit":
+            break
+
+        print(f"{classify(message)} | score: {spam_score(message)} | flagged: {explain(message)}")
+        
